@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Draw &amp; Predict{% endblock %}
+
+{% block content %}
+{% if not metrics %}
+  <div class="notice">
+    The models have not been trained yet. Run <code>python train.py</code> in PowerShell,
+    then refresh this page.
+  </div>
+{% endif %}
+
+<section class="grid-2">
+  <!-- Left: the drawing area -->
+  <div class="card">
+    <h2>1. Draw a digit</h2>
+    <p class="muted">Draw one digit from 0 to 9 in the black box, in the middle, with the mouse or your finger.</p>
+
+    <canvas id="drawCanvas" width="280" height="280" aria-label="Drawing area for one digit"></canvas>
+
+    <div class="button-row">
+      <button id="clearButton" class="btn secondary" type="button">Clear</button>
+      <button id="predictButton" class="btn primary" type="button">Predict</button>
+    </div>
+
+    <h3>What the model sees</h3>
+    <p class="muted small">
+      Your drawing is shrunk to this 8 &times; 8 grid. Each number is a cell's ink, from 0 (blank)
+      to 16 (fully inked). These are the exact values the models receive.
+    </p>
+    <div id="previewGrid" class="preview-grid" aria-label="8 by 8 grid of model input"></div>
+  </div>
+
+  <!-- Right: the predictions -->
+  <div class="card">
+    <h2>2. Predictions</h2>
+    <div id="statusMessage" class="status" role="status"></div>
+    <div id="predictionCards" class="prediction-cards">
+      <p class="muted">Draw a digit, then press Predict.</p>
+    </div>
+
+    <div class="note">
+      <strong>About the numbers under each prediction.</strong>
+      They are <em>predicted probabilities</em> (model scores), not a true measure of how sure a model is.
+      Each model builds them differently: KNN counts how many of its 5 neighbours agree, Logistic Regression
+      turns its scores into probabilities, and the Decision Tree shows 100% for every test digit, because its final
+      groups each hold a single digit. So these numbers cannot be compared directly. Compare the models by their
+      test accuracy instead.
+    </div>
+  </div>
+</section>
+
+<!-- Bottom: the model comparison -->
+<section class="card">
+  <h2>Model comparison on held-out test digits</h2>
+  {% if metrics %}
+    <p class="muted small">
+      Each model was trained on {{ metrics.split.train_size }} digits and tested on {{ metrics.split.test_size }} digits
+      it had never seen. Macro F1 is the average F1-score across the ten digits, so every digit counts equally.
+    </p>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Model</th><th>Test accuracy</th><th>Macro F1</th><th>Mistakes</th></tr>
+        </thead>
+        <tbody>
+          {% for key in metrics.model_order %}
+            {% set m = metrics.models[key] %}
+            <tr>
+              <td>{{ m.name }}</td>
+              <td>{{ '%.2f' % (m.accuracy * 100) }}%</td>
+              <td>{{ '%.3f' % m.macro_f1 }}</td>
+              <td>{{ m.mistake_count }} of {{ metrics.split.test_size }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p><a href="{{ url_for('results') }}">See the charts, confusion matrices and mistakes &rarr;</a></p>
+  {% else %}
+    <p class="muted">Run <code>python train.py</code> to see the comparison here.</p>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% endblock %}

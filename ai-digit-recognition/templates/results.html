@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Results{% endblock %}
+
+{% block content %}
+{% if not metrics %}
+  <div class="notice">
+    No results yet. Run <code>python train.py</code> in PowerShell, then refresh this page.
+  </div>
+{% else %}
+
+<section class="card">
+  <h1>Model results</h1>
+  <p class="muted">
+    Every number on this page comes from {{ metrics.split.test_size }} test digits that were held back
+    during training. Results created {{ metrics.created }} with scikit-learn {{ metrics.versions['scikit-learn'] }}.
+  </p>
+  <img class="wide" src="{{ url_for('results_file', filename='accuracy_comparison.png') }}"
+       alt="Bar chart of test accuracy for the three models">
+</section>
+
+{% for key in metrics.model_order %}
+{% set m = metrics.models[key] %}
+<section class="card">
+  <h2>{{ m.name }}</h2>
+  <p>
+    <strong>Accuracy</strong> {{ '%.2f' % (m.accuracy * 100) }}% &middot;
+    <strong>Macro F1</strong> {{ '%.3f' % m.macro_f1 }} &middot;
+    <strong>Mistakes</strong> {{ m.mistake_count }} of {{ metrics.split.test_size }}
+  </p>
+  <p class="muted small"><strong>How its predicted probabilities are made:</strong> {{ m.probability_note }}</p>
+
+  <div class="grid-2">
+    <div>
+      <h3>Confusion matrix</h3>
+      <p class="muted small">Rows are the true digits and columns are the predictions. Numbers off the diagonal are mistakes.</p>
+      <img class="wide" src="{{ url_for('results_file', filename='confusion_matrix_' ~ key ~ '.png') }}"
+           alt="Confusion matrix for {{ m.name }}">
+    </div>
+    <div>
+      <h3>Most common mistakes</h3>
+      {% if m.top_confusions %}
+        <ul class="plain-list">
+          {% for c in m.top_confusions %}
+            <li>True <strong>{{ c.true }}</strong> predicted as <strong>{{ c.predicted }}</strong>:
+                {{ c.count }} time{{ 's' if c.count != 1 }}</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>No mistakes on the test set.</p>
+      {% endif %}
+
+      <h3>Classification report</h3>
+      <div class="table-wrap">
+        <table class="table small-table">
+          <thead>
+            <tr><th>Digit</th><th>Precision</th><th>Recall</th><th>F1-score</th><th>Test digits</th></tr>
+          </thead>
+          <tbody>
+            {% for d in range(10) %}
+              {% set row = m.per_class[d|string] %}
+              <tr>
+                <td>{{ d }}</td>
+                <td>{{ '%.2f' % row.precision }}</td>
+                <td>{{ '%.2f' % row.recall }}</td>
+                <td>{{ '%.2f' % row['f1-score'] }}</td>
+                <td>{{ row.support | int }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="muted small">
+        Precision: when the model says a digit, how often it is right. Recall: of all the real examples of a digit,
+        how many the model found. F1-score: one number that balances the two.
+      </p>
+    </div>
+  </div>
+
+  <h3>Correct predictions and mistakes</h3>
+  <p class="muted small">Top row: correct predictions. Bottom row: mistakes. Each image shows the true and predicted digit.</p>
+  <img class="wide" src="{{ url_for('results_file', filename='examples_' ~ key ~ '.png') }}"
+       alt="Correct predictions and mistakes for {{ m.name }}">
+</section>
+{% endfor %}
+{% endif %}
+{% endblock %}

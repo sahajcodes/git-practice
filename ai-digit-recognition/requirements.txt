@@ -1,0 +1,9 @@
+# Packages for AI Digit Recognition.
+# Install them with:  pip install -r requirements.txt
+# The minimum versions below are the ones this project was tested with (or newer).
+flask>=3.0
+scikit-learn>=1.5
+numpy>=1.26
+pillow>=10.0
+matplotlib>=3.8
+joblib>=1.3
